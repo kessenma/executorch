@@ -90,10 +90,18 @@ function(find_package_torch_headers)
   # cross-compilation can still use the host's installed copy of torch, since
   # the headers should be fine.
   get_torch_base_path(TORCH_BASE_PATH)
-  set(TORCH_INCLUDE_DIRS
+  set(_torch_dirs
       "${TORCH_BASE_PATH}/include;${TORCH_BASE_PATH}/include/torch/csrc/api/include"
-      PARENT_SCOPE
   )
+  # When cross-compiling (e.g. Catalyst), the host PyTorch's c10 headers may
+  # conflict with ExecuTorch's own c10 (different overloads for platform types).
+  # Prepend ExecuTorch's c10 so it wins in the include search order.
+  if(EXECUTORCH_PREPEND_C10_INCLUDE)
+    set(_torch_dirs
+        "${PROJECT_SOURCE_DIR}/runtime/core/portable_type/c10;${_torch_dirs}"
+    )
+  endif()
+  set(TORCH_INCLUDE_DIRS "${_torch_dirs}" PARENT_SCOPE)
 endfunction()
 
 # Return the base path to the installed Torch Python library in outVar.
